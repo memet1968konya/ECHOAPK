@@ -100,6 +100,7 @@ public class Ana extends Activity {
         @JavascriptInterface public void klavye() {
             runOnUiThread(new Runnable() { public void run() { w.requestFocus(); ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(w, 0); } });
         }
+        @JavascriptInterface public void guncelle() { runOnUiThread(new Runnable() { public void run() { Guncelle.bak(Ana.this, true); } }); }
         @JavascriptInterface public void kapat() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
     }
 
