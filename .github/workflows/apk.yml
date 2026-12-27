@@ -1,32 +1,68 @@
 name: ECHO Dizi APK
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths-ignore: [tv.apk, surum.json, README.md]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: echo-dizi-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  derle:
+  check:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y aapt apksigner zipalign dalvik-exchange libandroid-23-java openjdk-17-jdk-headless python3-pil
-      - name: Imza anahtari
+      - name: Build test APK
+        run: bash derle.sh
+      - name: Check APK and version (no publication)
+        run: |
+          python3 scripts/verify_release.py
+          node --check assets/app.js
+          bash -n derle.sh
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load original signing key
         env:
           ANAHTAR: ${{ secrets.ECHO_DIZI_ANAHTAR }}
         run: |
-          if [ -n "$ANAHTAR" ]; then echo "$ANAHTAR" | base64 -d > anahtar.jks; echo "IMZALI=1" >> "$GITHUB_ENV"; else echo "::warning::ECHO_DIZI_ANAHTAR yok: APK gecici anahtarla imzalandi ve tv.apk degistirilmedi."; fi
-      - run: bash derle.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: DiziRehberim
-          path: out/DiziRehberim.apk
-      - name: tv.apk dosyasini yenile
-        if: env.IMZALI == '1'
+          if [ -z "$ANAHTAR" ]; then
+              echo "::error::ECHO_DIZI_ANAHTAR eksik. Mevcut tv.apk ve surum.json korunuyor."
+              exit 1
+          fi
+          umask 077
+          printf '%s' "$ANAHTAR" | base64 --decode > anahtar.jks
+          chmod 600 anahtar.jks
+      - run: sudo apt-get update && sudo apt-get install -y aapt apksigner zipalign dalvik-exchange libandroid-23-java openjdk-17-jdk-headless python3-pil
+      - name: Build signed APK
+        run: bash derle.sh
+      - name: Verify original signature and prepare publication
+        run: python3 scripts/verify_release.py --publish
+      - name: Publish APK and version together
         run: |
-          cp out/DiziRehberim.apk tv.apk
-          python3 -c "import re,json;s=open('AndroidManifest.xml').read();json.dump({'kod':int(re.search(r'versionCode=.(\d+)',s)[1]),'ad':re.search(r'versionName=.([\w.]+)',s)[1]},open('surum.json','w'))"
           git config user.name github-actions
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add tv.apk surum.json && git commit -m "tv.apk yenilendi" && git push
+          git add tv.apk surum.json
+          git commit -m "ECHO Dizi signed APK update [skip ci]"
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-Dizi-signed-APK
+          path: out/DiziRehberim.apk
+      - name: Remove signing key
+        if: always()
+        run: rm -f anahtar.jks

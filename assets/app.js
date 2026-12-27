@@ -52,7 +52,7 @@ function anaCiz(){
  var h=hepsi(),k=$("kartlar"),i=odak&&k.contains(odak)?[].indexOf.call(k.children,odak):-1,d=h.filter(function(x){return x.t!=="p";}).length,n=[d,h.length-d];k.textContent="";
  ["dizi","prog","video"].forEach(function(t,j){var b=yap("button","","kart");b.appendChild(simge(t));b.appendChild(yap("b",MENU3[j][1]));
   b.appendChild(yap("span",j<2?(n[j]?n[j]+(j?" program":" dizi"):yukleniyor?"Alınıyor...":"Liste alınamadı"):"USB ve cihaz"));b.onclick=function(){listeAc(MENU3[j][0],"hepsi");};k.appendChild(b);});
- var z=$("hizli");if(z.children.length<2)[["Favoriler","kalp","fav"],["Son izlenenler","saat","son"],["Son eklenenler","arti","yeni"]].forEach(function(t){z.appendChild(dugme(t[0],t[1],function(){listeAc("d",t[2]);}));});
+ var z=$("hizli");if(z.children.length<2)[["Favoriler","kalp","fav"],["Son izlenenler","saat","son"],["Son eklenenler","arti","yeni"],["Güncelleme","dis","guncelle"]].forEach(function(t){z.appendChild(dugme(t[0],t[1],function(){if(t[2]==="guncelle"){Kopru.guncelle();}else{listeAc("d",t[2]);}}));});
  var o=Object.keys(izle).filter(function(q){return kat[q]&&!kat[q].yok;}).sort(function(a,b){return izle[b].t-izle[a].t;})[0],b=$("kaldigin");b.hidden=!o;b.textContent="";
  if(o){var x=kat[o];b.appendChild(yap("small","Son izlediğiniz"));b.appendChild(yap("b",adi(x)+"  ·  "+izle[o].ad));b.onclick=function(){sec(b,true);detay(x);};}
  if(i>=0)sec(k.children[i],true);else if(!odak||!document.contains(odak))sec(k.firstChild,true);}
