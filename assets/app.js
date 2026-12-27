@@ -76,7 +76,7 @@ function izgaraCiz(l,bos,ek){var g=$("izgara"),y=g.scrollTop,id=odak&&odak.id2||
  g.scrollTop=y;if(!odak||!document.contains(odak))sec(ayni||s.firstChild||(ek&&l.length===0?ek:null)||$("katlar").querySelector(".sec")||$("katlar").firstChild,!ayni);tembel();}
 // pictures only for what is near the screen, so that a TV with little memory keeps up
 var is=0,kuyruk=[];
-function tembel(){var h=innerHeight;kuyruk=[];if(gor!=="liste")return;[].forEach.call(document.querySelectorAll(".k"),function(b){var r=b.getBoundingClientRect(),yakin=r.bottom>-h&&r.top<h*2;
+function tembel(){var h=innerHeight;kuyruk=[];if(gor!=="liste"||hafif)return;[].forEach.call(document.querySelectorAll(".k"),function(b){var r=b.getBoundingClientRect(),yakin=r.bottom>-h&&r.top<h*2;
   if(b.v){if(yakin&&!b.v.istendi)kuyruk.push(b);return;}
   if(yakin!==!!b.dolu){b.dolu=yakin;resim(b.firstChild,yakin?b.x.r:"");}if(r.bottom>0&&r.top<h*1.4&&eskimis(b.x))kuyruk.push(b);});isle();}
 function eskimis(x){return !x.b&&Date.now()-(x.z||0)>7*GUN;}
@@ -165,6 +165,8 @@ function tus(y){
   // the bar stays in place while the posters scroll beneath it
   if(y==="yukari"&&$("izgara").scrollTop>2&&!(iyi&&iyi.id2)){$("izgara").scrollTop=0;return tus(y);}}
  sec(iyi);}
+// while a channel's page is open the pictures are given back
+var hafif=false;function hafifle(a){hafif=a;if(a){[].forEach.call(document.querySelectorAll(".k"),function(b){if(b.x){b.dolu=false;resim(b.firstChild,"");}});resim($("arka"),"");}else{if(acik)resim($("arka"),acik.h||acik.r);tembel();}}
 function dondu(){katalogYenile();}
 document.addEventListener("keydown",function(e){var t={37:"sol",39:"sag",38:"yukari",40:"asagi",13:"tamam"}[e.keyCode];if(t&&e.target.id!=="ara"){e.preventDefault();tus(t);}});
 var ks=0;$("izgara").addEventListener("scroll",function(){clearTimeout(ks);ks=setTimeout(tembel,100);});

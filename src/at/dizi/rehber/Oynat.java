@@ -26,6 +26,10 @@ public class Oynat extends Activity {
             if (d != 0 && durum == 0) {
                 ekran(true); if (!tv) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             }
+            if (d == 'b') {   // the page waits for its own play button
+                String[] a = c.split("\\|"); if (++basTur % 6 == 2 && basTur < 40) { x = Float.parseFloat(a[1]) * w.getWidth(); y = Float.parseFloat(a[2]) * w.getHeight(); tikla(); }
+                return;
+            }
             durum = d;
             if (d == 0) return;
             if (d == 'i') {
@@ -44,6 +48,18 @@ public class Oynat extends Activity {
             if (ne == 1) seritGoster(durdu ? 3600000 : 4000);
             if (ne == 2) { seritGoster(4000); if (reklam) soyle("Reklam sırasında sarılamaz", 2000); }
         } });
+    }
+    int basTur; boolean bulunamadi;
+    final Runnable yok = new Runnable() { public void run() {
+        if (basladi || perde.getVisibility() != View.VISIBLE) return;
+        if (durum != 0) { perdeAc.run(); return; }
+        bulunamadi = true; perde.setText(getIntent().getStringExtra("ad") + "\n\nBu bölümün videosu açılmadı.\nKanal videoyu sitesinden kaldırmış veya bulunduğunuz ülkeye kapatmış olabilir.\n\nOK: kanalın sayfasını göster     Geri: listeye dön");
+    } };
+    void sayfayaDon() { bulunamadi = false; sayfa = true; durum = 0; perdeAc.run(); seritSus.run(); ekran(false); w.getSettings().setLoadsImagesAutomatically(true); w.reload(); }
+    void yeniden() {
+        boolean once = getIntent().getBooleanExtra("tekrar", false); finish();
+        if (once) Toast.makeText(getApplicationContext(), "Bu sayfa cihazın belleğine sığmadı.", Toast.LENGTH_LONG).show();
+        else startActivity(new android.content.Intent(getIntent()).putExtra("tekrar", true));
     }
     static String sure(String s) { int t = Integer.parseInt(s); return t >= 3600 ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) : String.format(java.util.Locale.ROOT, "%d:%02d", t / 60, t % 60); }
     void soyle(String s, int ms) { yazi.setText(s); yazi.setVisibility(View.VISIBLE); yazi.bringToFront(); el.removeCallbacks(sus); el.postDelayed(sus, ms); }
@@ -83,11 +99,14 @@ public class Oynat extends Activity {
         tv = getPackageManager().hasSystemFeature("android.software.leanback"); betik = Site.oku(this, "buyut.js");
         yazi = new TextView(this); yazi.setTextColor(0xffffffff); yazi.setTextSize(20); yazi.setBackgroundColor(0xcc101216); yazi.setPadding(e, e / 3, e, e / 3); yazi.setVisibility(View.GONE);
         FrameLayout.LayoutParams yer = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL); yer.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL; yer.topMargin = e;
-        sayfa = getIntent().getBooleanExtra("sayfa", false); String ad = getIntent().getStringExtra("ad"); seritKur(ad == null ? "" : ad, e); kok.addView(yazi, yer); if (sayfa) perdeAc.run(); else el.postDelayed(perdeAc, 25000);
+        sayfa = getIntent().getBooleanExtra("sayfa", false); String ad = getIntent().getStringExtra("ad"); seritKur(ad == null ? "" : ad, e); kok.addView(yazi, yer); if (sayfa) perdeAc.run(); else { w.getSettings().setLoadsImagesAutomatically(false); el.postDelayed(yok, 30000); }
+        perde.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (bulunamadi) sayfayaDon(); } });
         WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setUseWideViewPort(true); s.setLoadWithOverviewMode(true);
         s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         w.setWebViewClient(new WebViewClient() {
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail x) { yeniden(); return true; }   // out of memory: start again instead of closing the app
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return sayfa ? null : Site.gereksiz(r.getUrl()); }
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return r.isForMainFrame() && !Site.uygun(r.getUrl().toString()); }
             @Override public void onPageStarted(WebView v, String a, Bitmap b) { durum = 0; }
             @Override public void onPageFinished(WebView v, String a) { el.removeCallbacks(bak); el.post(bak); }
@@ -127,8 +146,9 @@ public class Oynat extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (kok == null) return super.dispatchKeyEvent(e);
         int k = e.getKeyCode(), dx = 0, dy = 0; boolean bas = e.getAction() == KeyEvent.ACTION_DOWN, isaret = ok.getVisibility() == View.VISIBLE;
+        if (bulunamadi && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_BUTTON_A)) { if (!bas) sayfayaDon(); return true; }
         if (k == KeyEvent.KEYCODE_MENU) {   // back to the plain page and again to the large picture
-            if (bas && e.getRepeatCount() == 0) { sayfa = !sayfa; durum = 0; perdeAc.run(); seritSus.run(); if (sayfa) { ekran(false); w.reload(); } }
+            if (bas && e.getRepeatCount() == 0) { sayfa = !sayfa; durum = 0; perdeAc.run(); seritSus.run(); w.getSettings().setLoadsImagesAutomatically(sayfa); if (sayfa) { ekran(false); w.reload(); } }
             return true;
         }
         if (durum != 0 && tam == null && !sayfa) {

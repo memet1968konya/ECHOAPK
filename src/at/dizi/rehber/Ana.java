@@ -22,11 +22,12 @@ public class Ana extends Activity {
         WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setTextZoom(100);
         ua = s.getUserAgentString();
         w.setWebViewClient(new WebViewClient() {
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail x) { recreate(); return true; }   // out of memory: start again instead of closing the app
             @Override public boolean shouldOverrideUrlLoading(WebView v, String u) { return true; }   // this page never leaves the app
         });
         w.setWebChromeClient(new WebChromeClient());
         w.addJavascriptInterface(new Kopru(), "Kopru");
-        w.loadUrl("file:///android_asset/index.html"); w.requestFocus();
+        w.loadUrl("file:///android_asset/index.html"); w.requestFocus(); Guncelle.bak(this);
     }
 
     /** Lies behind the app and only reads lists that a channel's page loads bit by bit. */
@@ -34,6 +35,8 @@ public class Ana extends Activity {
         okur = new WebView(this); okur.setFocusable(false); okur.setFocusableInTouchMode(false); okur.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         WebSettings s = okur.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setLoadsImagesAutomatically(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         okur.setWebViewClient(new WebViewClient() {
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail x) { recreate(); return true; }   // out of memory: start again instead of closing the app
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return Site.gereksiz(r.getUrl()); }
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return r.isForMainFrame() && !Site.uygun(r.getUrl().toString()); }
             @Override public boolean shouldOverrideUrlLoading(WebView v, String a) { return !Site.uygun(a); }
         });
@@ -140,5 +143,11 @@ public class Ana extends Activity {
     @Override public void onBackPressed() { js("geri()"); }
     @Override protected void onResume() { super.onResume(); w.onResume(); okur.onResume(); js("window.dondu&&dondu()"); }
     @Override protected void onPause() { w.onPause(); okur.onPause(); super.onPause(); }
+    // a channel's page needs the memory: while it is open this screen lets go of pictures and of the list page
+    @Override protected void onStop() {
+        super.onStop(); js("window.hafifle&&hafifle(true)"); el.removeCallbacks(adim);
+        if (simdi != null) { sira.addFirst(simdi); simdi = null; } okunan = null; okur.loadUrl("about:blank");
+    }
+    @Override protected void onStart() { super.onStart(); if (w != null) { js("window.hafifle&&hafifle(false)"); el.postDelayed(new Runnable() { public void run() { if (!sira.isEmpty()) sonraki(); } }, 1500); } }
     @Override protected void onDestroy() { is.shutdownNow(); el.removeCallbacksAndMessages(null); ((android.view.ViewGroup) w.getParent()).removeAllViews(); okur.destroy(); okur = null; w.destroy(); w = null; super.onDestroy(); }
 }

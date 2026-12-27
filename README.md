@@ -18,6 +18,6 @@ Android TV ve telefon için dizi rehberi. atv, Show TV, NOW ve Kanal D'nin dizi 
 
 1. Dosyayı değiştirin.
 2. `AndroidManifest.xml` içinde `versionCode` sayısını bir artırın, `versionName` değerini değiştirin.
-3. `main` dalına gönderin. GitHub APK'yı derler ve `tv.apk` dosyasını yeniler. İndirme adresi aynı kalır.
+3. `main` dalına gönderin. GitHub APK'yı derler ve `tv.apk` dosyasını yeniler. İndirme adresi aynı kalır. Kurulu uygulamalar açılışta `surum.json` dosyasına bakar ve yeni sürümü sorar.
 
 `tv.apk` dosyasının yenilenmesi için imza anahtarı gerekir: Settings → Secrets and variables → Actions → `ECHO_DIZI_ANAHTAR` (anahtar dosyasının base64 metni). Anahtar dosyasını depoya koymayın, depo herkese açık.

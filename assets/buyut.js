@@ -8,6 +8,18 @@
  function soru(){var l=document.querySelectorAll('[id*=consent i],[class*=consent i],[id*=cookie i],[class*=cookie i],[id*=cerez i],[class*=cerez i],[id*=onetrust i],[id*=efilli i],[class*=efilli i],[class*=cmp i]');
   for(var j=0;j<l.length;j++){var c=getComputedStyle(l[j]);if(c.position==="fixed"&&c.visibility!=="hidden"&&c.display!=="none"&&+c.opacity>.1&&c.pointerEvents!=="none"&&alan(l[j])>W*H*.05)return true;}return false;}
  if(k&&!document.contains(k.kap))k=window.__kap=null;
+ function gor(e){var r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>=W*.3&&r.height>=100&&c.visibility!=="hidden";}
+ // the ad frame was taken for the player and the real video came later
+ if(k&&k.f&&!icVideo(k.f)){var gv=enBuyuk(document.querySelectorAll("video"),function(e){return (e.currentSrc||e.src)&&(k.kap.contains(e)||gor(e));});if(gv){if(k.kap.contains(gv)){k.f=null;k.ic=gv;}else k=window.__kap=null;}}
+ // the play button of the page: it lies on a large picture in player shape
+ function oynatDugmesi(){var l=document.querySelectorAll('button,[role=button],[class*=play i],[class*=oynat i],[id*=play i]'),b=null,en=0;
+  for(var j=0;j<l.length;j++){var e=l[j],r=e.getBoundingClientRect(),c=getComputedStyle(e),t=(e.getAttribute("aria-label")||"")+" "+(e.title||"")+" "+(typeof e.className==="string"?e.className:"")+" "+e.id+" "+(e.textContent.length<40?e.textContent:"");
+   if(!/play|oynat/i.test(t)||/display|playlist|autoplay|fragman|canl/i.test(t)||r.width<20||r.height<20||c.visibility==="hidden"||c.display==="none")continue;
+   var a=e.closest("a[href]");if(a&&!/^(#|javascript)/i.test(a.getAttribute("href")))continue;
+   for(var p=e,n=0;p&&n<6;p=p.parentElement,n++){var q=p.getBoundingClientRect(),o=q.width/q.height;if(q.width>=W*.35&&q.height>=150&&o>1.2&&o<2.6){var kart=[].some.call(p.querySelectorAll('a[href]'),function(z){return !/^(#|javascript)/i.test(z.getAttribute('href'))&&alan(z)>q.width*q.height*.4;});if(kart)break;var s=q.width*q.height;if(s>en){en=s;b=e;}break;}}}
+  return b;}
+ function bas(e){var r=e.getBoundingClientRect();if(r.top<0||r.bottom>H){e.scrollIntoView({block:"center"});r=e.getBoundingClientRect();}return "b|"+((r.left+r.right)/2/W).toFixed(4)+"|"+((r.top+r.bottom)/2/H).toFixed(4);}
+ if(!k){var dg=oynatDugmesi(),oy=enBuyuk(document.querySelectorAll("video"),function(e){return !e.paused&&e.readyState>1&&gor(e);});if(dg&&!oy&&(window.__bas=(window.__bas||0)+1)<24)return soru()?"c":bas(dg);}
  if(!k){
   var v=enBuyuk(document.querySelectorAll("video"),function(e){var r=e.getBoundingClientRect();return r.width>=W*.3&&r.height>=100;}),f=null,kap;
   if(!v)f=enBuyuk(document.querySelectorAll("iframe"),function(e){var r=e.getBoundingClientRect(),o=r.width/r.height;return r.width>=W*.35&&o>1.2&&o<2.5&&!/ads|doubleclick|syndication|consent/i.test((e.src||"")+e.id+e.name);});
@@ -38,5 +50,7 @@
  if(uzun&&!k.ses){k.ses=1;vid.muted=false;}
  if(ne===1){if(vid.readyState===0&&!vid.currentSrc)return "i";if(vid.paused){var s=vid.play();if(s&&s.catch)s.catch(function(){});}else vid.pause();}
  if(ne===2&&uzun&&isFinite(vid.duration))vid.currentTime=Math.max(0,Math.min(vid.duration-2,vid.currentTime+sn));
+ // once it runs, what lies hidden around it is taken out, so that a TV has the memory for the film
+ if(!k.bos&&!vid.paused&&vid.currentTime>2){k.bos=1;var g=document.querySelectorAll("iframe");for(i=0;i<g.length;i++)if(!k.kap.contains(g[i])&&!/consent|cmp|cookie/i.test(g[i].id+g[i].name+g[i].src))g[i].remove();}
  return "v|"+(vid.paused?1:0)+"|"+(uzun?1:0)+"|"+Math.floor(vid.currentTime||0)+"|"+(isFinite(vid.duration)?Math.floor(vid.duration):0);
 })
