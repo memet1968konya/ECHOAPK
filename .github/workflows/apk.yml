@@ -1,0 +1,31 @@
+name: ECHO Dizi APK
+on:
+  push:
+    branches: [main]
+    paths-ignore: [tv.apk, README.md]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  derle:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y aapt apksigner zipalign dalvik-exchange libandroid-23-java openjdk-17-jdk-headless python3-pil
+      - name: Imza anahtari
+        env:
+          ANAHTAR: ${{ secrets.ECHO_DIZI_ANAHTAR }}
+        run: |
+          if [ -n "$ANAHTAR" ]; then echo "$ANAHTAR" | base64 -d > anahtar.jks; echo "IMZALI=1" >> "$GITHUB_ENV"; else echo "::warning::ECHO_DIZI_ANAHTAR yok: APK gecici anahtarla imzalandi ve tv.apk degistirilmedi."; fi
+      - run: bash derle.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiziRehberim
+          path: out/DiziRehberim.apk
+      - name: tv.apk dosyasini yenile
+        if: env.IMZALI == '1'
+        run: |
+          cp out/DiziRehberim.apk tv.apk
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add tv.apk && git commit -m "tv.apk yenilendi" && git push
