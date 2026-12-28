@@ -1,0 +1,20 @@
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from urllib.parse import urlparse,parse_qs
+import json
+class Mock(SimpleHTTPRequestHandler):
+ def do_GET(self):
+  p=urlparse(self.path)
+  if p.path=='/player_api.php':
+   k=parse_qs(p.query).get('action',[''])[0]
+   body={'user_info':{'auth':1}}
+   if k.endswith('_categories'):body=[dict(category_id=str(i),category_name=n) for i,n in enumerate(['Genel','Haber','Spor','Belgesel','Müzik','Sinema','Çocuk'])]
+   if k=='get_live_streams':body=[dict(stream_id=i+1,name=n) for i,n in enumerate(['ECHO TV','Haber','Spor','Belgesel','Müzik','Sinema','Çocuk','Dünya','Radyo'])]
+   if k=='get_vod_streams':body=[dict(stream_id=i+1,name='Film '+str(i+1),stream_icon='',cover='/poster.png') for i in range(12)]
+   raw=json.dumps(body).encode()
+   self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw);return
+  if p.path.startswith('/live/'):
+   if p.path.endswith('.m3u8'):self.path='/test.m3u8'
+   elif p.path.split('/')[-1].startswith('part'):self.path='/'+p.path.split('/')[-1]
+   else:self.path='/part00.ts'
+  return super().do_GET()
+ThreadingHTTPServer(('127.0.0.1',8080),Mock).serve_forever()
