@@ -1,0 +1,46 @@
+name: ECHO Android playback check
+on:
+  push:
+    branches: [echo-check-29play]
+    paths-ignore: ['captures/**']
+permissions:
+  contents: write
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git fetch origin 8848a02b61fb4b3d2fa821b927fb644aaff90888
+          git archive FETCH_HEAD compiled | tar -xf -
+          cat compiled/part* > shell.apk
+          sha256sum -c compiled/hash
+          head -c 2970000 shell.apk >demo.apk
+          cat demo.bin >>demo.apk
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg imagemagick
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=480x270:rate=24 -t 90 -c:v libx264 -preset ultrafast -g 48 -pix_fmt yuv420p -f hls -hls_time 2 -hls_list_size 0 -hls_segment_filename part%02d.ts test.m3u8
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=480x270:rate=24 -t 45 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -movflags +faststart film.mp4
+          convert -size 220x310 gradient:blue-purple poster.png
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            bash run.sh
+            adb logcat -d -b crash | tail -60
+      - if: always()
+        run: |
+          tail -30 server.log || true
+          if test -f captures/home.jpg; then
+            git add captures
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Emulator screenshots on local synthetic stream"
+            git push origin HEAD:refs/heads/echo-check-29play
+          fi
