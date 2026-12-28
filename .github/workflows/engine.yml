@@ -1,0 +1,29 @@
+name: ECHO Media3 engine
+on:
+  push:
+    branches: [media3-27]
+    paths-ignore: ['compiled/**']
+permissions:
+  contents: write
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle --no-daemon assembleRelease
+      - run: |
+          mkdir -p compiled
+          cp build/outputs/apk/release/*unsigned.apk shell.apk
+          sha256sum shell.apk > compiled/hash
+          split -b 300000 -d shell.apk compiled/part
+          git add compiled
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Unsigned Media3 engine for ECHO PLAYER 2.7"
+          git push origin HEAD:refs/heads/media3-27

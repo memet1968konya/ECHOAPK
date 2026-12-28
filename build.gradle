@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+ namespace 'at.echo.player'
+ compileSdk 35
+ defaultConfig {
+   applicationId 'at.echo.player'
+   minSdk 21
+   targetSdk 28
+   versionCode 12
+   versionName '2.7'
+ }
+ buildTypes { release { minifyEnabled false } }
+ lint { checkReleaseBuilds false }
+}
+dependencies {
+ implementation 'androidx.media3:media3-exoplayer:1.5.1'
+ implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
+}
