@@ -1,0 +1,28 @@
+name: Publish signed ECHO PLAYER 2.6
+on:
+  push:
+    branches: [player-build-26]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore verified LibVLC components
+        run: |
+          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/videolan/android/libvlc-all/3.7.8/libvlc-all-3.7.8.aar -o libvlc.aar
+          python3 assemble.py
+          test "$(git hash-object tv.apk)" = 37f52579771ad1a5b8a8e7810d0280e882b5a897
+      - name: Update APK and metadata together
+        run: |
+          git fetch origin player
+          test "$(git rev-parse FETCH_HEAD)" = c6ea407793341f3e9f1621d84e60ebbf385119f5
+          git worktree add --detach ../release FETCH_HEAD
+          cp tv.apk surum.json ../release/
+          cd ../release
+          git add tv.apk surum.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "ECHO PLAYER 2.6 - VLC, split live TV and poster library"
+          git push origin HEAD:refs/heads/player
