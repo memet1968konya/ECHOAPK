@@ -1,4 +1,4 @@
-name: ECHO 3.3 test build
+name: ECHO 3.4 test build
 on:
   workflow_dispatch:
   push:
@@ -37,11 +37,11 @@ jobs:
           "$tools/apksigner" verify --print-certs out/ECHO-22F-TV.apk | tee cert.txt
           grep -Fi '8f2160b2c094d3a4941f7549437191afd6d4a40a7db7899caf561293dcd4713c' cert.txt
           "$tools/aapt" dump badging out/ECHO-22F-TV.apk | tee badging.txt
-          grep -F "package: name='at.echo.pairer' versionCode='18' versionName='3.3'" badging.txt
-          python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("out/ECHO-22F-TV.apk"); pathlib.Path("out/surum.json").write_text(json.dumps(dict(kod=18,ad="3.3",boyut=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())))'
+          grep -F "package: name='at.echo.pairer' versionCode='19' versionName='3.4'" badging.txt
+          python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("out/ECHO-22F-TV.apk"); pathlib.Path("out/surum.json").write_text(json.dumps(dict(kod=19,ad="3.4",boyut=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())))'
       - uses: actions/upload-artifact@v4
         with:
-          name: ECHO-3.3-test
+          name: ECHO-3.4-test
           path: out/
       - name: Publish test APK and metadata
         run: |
@@ -50,5 +50,14 @@ jobs:
           mkdir -p test-download
           cp out/ECHO-22F-TV.apk out/surum.json test-download/
           git add -f test-download/ECHO-22F-TV.apk test-download/surum.json
-          git commit -m "Publish ECHO 3.3 test APK"
+          git commit -m "Publish ECHO 3.4 test APK"
           git push origin HEAD:echo-3.1-dev
+      - name: Publish to original update address
+        run: |
+          cp out/ECHO-22F-TV.apk out/surum.json /tmp/
+          git fetch origin player
+          git switch -C player origin/player
+          cp /tmp/ECHO-22F-TV.apk /tmp/surum.json .
+          git add -f ECHO-22F-TV.apk surum.json
+          git commit -m "Publish ECHO 3.4"
+          git push origin HEAD:player
