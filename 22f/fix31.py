@@ -239,3 +239,27 @@ p.write_text(r"""
     return-void
 .end method
 """)
+
+
+# Do not automatically load the first bouquet or start its first stream.
+p=root/"smali_classes3/at/echo/player/Player.smali"
+s=p.read_text()
+a=s.index(".method categories(")
+b=s.index(".end method",a)
+m=s[a:b]
+i=m.index("    .line 484")
+m=m[:i]+"""    iget-object p1, p0, Lat/echo/player/Player;->groups:Landroid/widget/ListView;
+    invoke-virtual {p1}, Landroid/widget/ListView;->requestFocus()Z
+    const/4 p2, 0x0
+    invoke-virtual {p1, p2}, Landroid/widget/ListView;->setSelection(I)V
+    return-void
+"""
+s=s[:a]+m+s[b:]
+a=s.index(".method openLive(")
+b=s.index(".end method",a)
+m=s[a:b]
+i=m.index("    .line 558")
+m=m[:i]+"    return-void\n"
+s=s[:a]+m+s[b:]
+# Keep normal list navigation until a stream is playing.
+p.write_text(s)
