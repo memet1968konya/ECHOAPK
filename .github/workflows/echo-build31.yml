@@ -30,7 +30,7 @@ jobs:
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           key=$(mktemp)
           trap 'rm -f "$key"' EXIT
-          printf '%s' "$KEY_B64" | base64 -d > "$key"
+          printf '%s' "$KEY_B64" | tr -d '[:space:]' | base64 -d > "$key"
           mkdir -p out
           "$tools/zipalign" -f 4 unsigned.apk aligned.apk
           "$tools/apksigner" sign --ks "$key" --ks-key-alias player --ks-pass env:KEY_PASS --out out/ECHO-22F-TV.apk aligned.apk
