@@ -109,3 +109,123 @@ assert n==1
 s,n=re.subn(r'(?m)^(\s*versionName:\s*).+$',r'\g<1>3.1',s)
 assert n==1
 p.write_text(s)
+
+
+# Collapse secondary login controls, preserving their original handlers and state.
+p=root/"smali_classes3/at/echo/player/Player.smali"
+s=p.read_text()
+a=s.index(".method private login()V")
+b=s.index(".end method",a)
+m=s[a:b]
+needle="    .line 235\n"
+assert m.count(needle)==1
+m=m.replace(needle,"""    iget-object v0, v10, Lat/echo/player/Player;->panel:Landroid/widget/LinearLayout;
+    invoke-static {v0, v8}, Lat/echo/player/LoginMenu;->install(Landroid/widget/LinearLayout;Landroid/widget/CheckBox;)V
+
+"""+needle)
+a1=m.index("    .line 238\n")
+m=m[:a1]+"    return-void\n"
+p.write_text(s[:a]+m+s[b:])
+p=p.parent/"LoginMenu.smali"
+p.write_text(r"""
+.class public final Lat/echo/player/LoginMenu;
+.super Ljava/lang/Object;
+.implements Landroid/view/View$OnClickListener;
+
+.field private final views:Ljava/util/ArrayList;
+.field private expanded:Z
+
+.method public constructor <init>(Ljava/util/ArrayList;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lat/echo/player/LoginMenu;->views:Ljava/util/ArrayList;
+    return-void
+.end method
+
+.method public static install(Landroid/widget/LinearLayout;Landroid/widget/CheckBox;)V
+    .locals 8
+    new-instance v0, Ljava/util/ArrayList;
+    invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+    const/4 v1, 0x2
+    const/4 v7, 0x0
+    invoke-virtual {p0}, Landroid/widget/LinearLayout;->getChildCount()I
+    move-result v2
+    :loop
+    if-ge v1, v2, :done
+    invoke-virtual {p0, v1}, Landroid/widget/LinearLayout;->getChildAt(I)Landroid/view/View;
+    move-result-object v3
+    if-eq v3, p1, :next
+    instance-of v4, v3, Landroid/widget/Button;
+    if-eqz v4, :hide
+    move-object v4, v3
+    check-cast v4, Landroid/widget/Button;
+    invoke-virtual {v4}, Landroid/widget/Button;->getText()Ljava/lang/CharSequence;
+    move-result-object v5
+    const-string v6, "Panel koduyla giri\u015f"
+    invoke-virtual {v6, v5}, Ljava/lang/String;->contentEquals(Ljava/lang/CharSequence;)Z
+    move-result v5
+    if-eqz v5, :hide
+    move-object v7, v3
+    goto :next
+    :hide
+    invoke-virtual {v0, v3}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+    const/16 v4, 0x8
+    invoke-virtual {v3, v4}, Landroid/view/View;->setVisibility(I)V
+    :next
+    add-int/lit8 v1, v1, 0x1
+    goto :loop
+    :done
+    invoke-virtual {p0}, Landroid/widget/LinearLayout;->getContext()Landroid/content/Context;
+    move-result-object v1
+    new-instance v2, Landroid/widget/Button;
+    invoke-direct {v2, v1}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
+    const-string v3, "Di\u011fer giri\u015fler ve ayarlar"
+    invoke-virtual {v2, v3}, Landroid/widget/Button;->setText(Ljava/lang/CharSequence;)V
+    const/4 v3, 0x0
+    invoke-virtual {v2, v3}, Landroid/widget/Button;->setAllCaps(Z)V
+    new-instance v3, Lat/echo/player/LoginMenu;
+    invoke-direct {v3, v0}, Lat/echo/player/LoginMenu;-><init>(Ljava/util/ArrayList;)V
+    invoke-virtual {v2, v3}, Landroid/widget/Button;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+    invoke-virtual {p0, p1}, Landroid/widget/LinearLayout;->indexOfChild(Landroid/view/View;)I
+    move-result v3
+    add-int/lit8 v3, v3, 0x1
+    invoke-virtual {p0, v2, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;I)V
+    if-eqz v7, :end
+    invoke-virtual {v7}, Landroid/view/View;->requestFocus()Z
+    :end
+    return-void
+.end method
+
+.method public onClick(Landroid/view/View;)V
+    .locals 5
+    iget-boolean v0, p0, Lat/echo/player/LoginMenu;->expanded:Z
+    xor-int/lit8 v0, v0, 0x1
+    iput-boolean v0, p0, Lat/echo/player/LoginMenu;->expanded:Z
+    const/4 v1, 0x0
+    if-nez v0, :visible
+    const/16 v1, 0x8
+    :visible
+    iget-object v2, p0, Lat/echo/player/LoginMenu;->views:Ljava/util/ArrayList;
+    invoke-virtual {v2}, Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;
+    move-result-object v2
+    :loop
+    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+    move-result v3
+    if-eqz v3, :done
+    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v3
+    check-cast v3, Landroid/view/View;
+    invoke-virtual {v3, v1}, Landroid/view/View;->setVisibility(I)V
+    goto :loop
+    :done
+    check-cast p1, Landroid/widget/Button;
+    if-eqz v0, :closed
+    const-string v4, "Di\u011fer men\u00fcleri kapat"
+    goto :label
+    :closed
+    const-string v4, "Di\u011fer giri\u015fler ve ayarlar"
+    :label
+    invoke-virtual {p1, v4}, Landroid/widget/Button;->setText(Ljava/lang/CharSequence;)V
+    return-void
+.end method
+""")
