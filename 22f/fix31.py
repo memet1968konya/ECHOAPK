@@ -104,9 +104,9 @@ assert 'package="at.echo.player"' in s
 p.write_text(s.replace('package="at.echo.player"','package="at.echo.pairer"',1))
 p=root/"apktool.yml"
 s=p.read_text()
-s,n=re.subn(r'(?m)^(\s*versionCode:\s*).+$',r'\g<1>18',s)
+s,n=re.subn(r'(?m)^(\s*versionCode:\s*).+$',r'\g<1>19',s)
 assert n==1
-s,n=re.subn(r'(?m)^(\s*versionName:\s*).+$',r'\g<1>3.3',s)
+s,n=re.subn(r'(?m)^(\s*versionName:\s*).+$',r'\g<1>3.4',s)
 assert n==1
 p.write_text(s)
 
@@ -283,3 +283,27 @@ assert old in m
 m=m.replace(old,'    if-eqz p4, :keep_vault\n\n'+old+'\n\n    :keep_vault')
 s=s[:a]+m+s[b:]
 p.write_text(s)
+
+# Narrow bouquet and channel columns, widen preview.
+p=root/"smali_classes3/at/echo/player/Player.smali"
+s=p.read_text()
+a=s.index(".method liveShell()V")
+b=s.index(".end method",a)
+m=s[a:b]
+for old,new in [("0x3f1d70a4    # 0.615f","0x3ecccccd    # 0.4f"),("0x3ec51eb8    # 0.385f","0x3f19999a    # 0.6f"),("const/high16 v7, 0x3f000000    # 0.5f","const v7, 0x3ec00000    # 0.375f")]:
+    assert m.count(old)==1
+    m=m.replace(old,new)
+old="    .line 451\n"
+assert m.count(old)==1
+m=m.replace(old,old+"    const/high16 v7, 0x3f200000    # 0.625f\n")
+p.write_text(s[:a]+m+s[b:])
+# Remove opening text only; retain playback error messages.
+p=p.parent/"Watch.smali"
+s=p.read_text()
+a=s.index('    const-string v5, "Media3"')
+b=s.index('    .line 45',a)
+m=s[a:b]
+old="    invoke-virtual {v3, v4}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V"
+assert m.count(old)==1
+m=m.replace(old,'    const-string v4, ""\n\n'+old)
+p.write_text(s[:a]+m+s[b:])
