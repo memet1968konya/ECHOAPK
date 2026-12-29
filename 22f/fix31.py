@@ -104,9 +104,9 @@ assert 'package="at.echo.player"' in s
 p.write_text(s.replace('package="at.echo.player"','package="at.echo.pairer"',1))
 p=root/"apktool.yml"
 s=p.read_text()
-s,n=re.subn(r'(?m)^(\s*versionCode:\s*).+$',r'\g<1>17',s)
+s,n=re.subn(r'(?m)^(\s*versionCode:\s*).+$',r'\g<1>18',s)
 assert n==1
-s,n=re.subn(r'(?m)^(\s*versionName:\s*).+$',r'\g<1>3.2',s)
+s,n=re.subn(r'(?m)^(\s*versionName:\s*).+$',r'\g<1>3.3',s)
 assert n==1
 p.write_text(s)
 
@@ -165,7 +165,7 @@ p.write_text(r"""
     invoke-virtual {v6, v5}, Ljava/lang/String;->contentEquals(Ljava/lang/CharSequence;)Z
     move-result v6
     if-nez v6, :panel
-    const-string v6, "Ba\u011flan"
+    const-string v6, "Ba\u011flan    \u2192"
     invoke-virtual {v6, v5}, Ljava/lang/String;->contentEquals(Ljava/lang/CharSequence;)Z
     move-result v6
     if-nez v6, :next
@@ -262,4 +262,24 @@ i=m.index("    .line 558")
 m=m[:i]+"    return-void\n"
 s=s[:a]+m+s[b:]
 # Keep normal list navigation until a stream is playing.
+p.write_text(s)
+
+# Preserve encrypted credentials unless the user explicitly unchecks remember.
+p=root/"smali_classes3/at/echo/player/Player.smali"
+s=p.read_text()
+a=s.index(".method private login()V")
+b=s.index(".end method",a)
+m=s[a:b]
+m=m.replace('invoke-interface {v9, v0, v14}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z\n\n    move-result v0','const/4 v0, 0x1',1)
+old='    invoke-interface {v9}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;\n\n    move-result-object v0\n\n    invoke-interface {v0, v3}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;\n\n    move-result-object v0\n\n    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V'
+assert old in m
+m=m.replace(old,'    nop',1)
+s=s[:a]+m+s[b:]
+a=s.index(".method synthetic lambda$7$")
+b=s.index(".end method",a)
+m=s[a:b]
+old='    const-string p5, "vault"\n\n    invoke-interface {p3, p5, p4}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;\n\n    move-result-object p3'
+assert old in m
+m=m.replace(old,'    if-eqz p4, :keep_vault\n\n'+old+'\n\n    :keep_vault')
+s=s[:a]+m+s[b:]
 p.write_text(s)
