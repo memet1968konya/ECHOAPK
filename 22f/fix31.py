@@ -163,8 +163,18 @@ p.write_text(r"""
     move-result-object v5
     const-string v6, "Panel koduyla giri\u015f"
     invoke-virtual {v6, v5}, Ljava/lang/String;->contentEquals(Ljava/lang/CharSequence;)Z
-    move-result v5
-    if-eqz v5, :hide
+    move-result v6
+    if-nez v6, :panel
+    const-string v6, "Ba\u011flan"
+    invoke-virtual {v6, v5}, Ljava/lang/String;->contentEquals(Ljava/lang/CharSequence;)Z
+    move-result v6
+    if-nez v6, :next
+    const-string v6, "BA\u011eLAN"
+    invoke-virtual {v6, v5}, Ljava/lang/String;->contentEquals(Ljava/lang/CharSequence;)Z
+    move-result v6
+    if-nez v6, :next
+    goto :hide
+    :panel
     move-object v7, v3
     goto :next
     :hide
@@ -179,7 +189,7 @@ p.write_text(r"""
     move-result-object v1
     new-instance v2, Landroid/widget/Button;
     invoke-direct {v2, v1}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
-    const-string v3, "Di\u011fer giri\u015fler ve ayarlar"
+    const-string v3, "Ayarlar"
     invoke-virtual {v2, v3}, Landroid/widget/Button;->setText(Ljava/lang/CharSequence;)V
     const/4 v3, 0x0
     invoke-virtual {v2, v3}, Landroid/widget/Button;->setAllCaps(Z)V
@@ -220,10 +230,10 @@ p.write_text(r"""
     :done
     check-cast p1, Landroid/widget/Button;
     if-eqz v0, :closed
-    const-string v4, "Di\u011fer men\u00fcleri kapat"
+    const-string v4, "Ayarlari kapat"
     goto :label
     :closed
-    const-string v4, "Di\u011fer giri\u015fler ve ayarlar"
+    const-string v4, "Ayarlar"
     :label
     invoke-virtual {p1, v4}, Landroid/widget/Button;->setText(Ljava/lang/CharSequence;)V
     return-void
