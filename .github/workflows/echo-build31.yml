@@ -1,4 +1,4 @@
-name: ECHO 3.1 test build
+name: ECHO 3.2 test build
 on:
   workflow_dispatch:
   push:
@@ -37,9 +37,9 @@ jobs:
           "$tools/apksigner" verify --print-certs out/ECHO-22F-TV.apk | tee cert.txt
           grep -Fi '8f2160b2c094d3a4941f7549437191afd6d4a40a7db7899caf561293dcd4713c' cert.txt
           "$tools/aapt" dump badging out/ECHO-22F-TV.apk | tee badging.txt
-          grep -F "package: name='at.echo.pairer' versionCode='16' versionName='3.1'" badging.txt
-          python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("out/ECHO-22F-TV.apk"); pathlib.Path("out/surum.json").write_text(json.dumps(dict(kod=16,ad="3.1",boyut=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())))'
+          grep -F "package: name='at.echo.pairer' versionCode='17' versionName='3.2'" badging.txt
+          python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("out/ECHO-22F-TV.apk"); pathlib.Path("out/surum.json").write_text(json.dumps(dict(kod=17,ad="3.2",boyut=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())))'
       - uses: actions/upload-artifact@v4
         with:
-          name: ECHO-3.1-test
+          name: ECHO-3.2-test
           path: out/
