@@ -1,4 +1,4 @@
-name: Publish ECHO 3.1 test APK
+name: Publish ECHO 3.2 test APK
 on:
   push:
     branches: [echo-3.1-dev]
@@ -15,14 +15,14 @@ jobs:
           ref: echo-3.1-dev
       - uses: actions/download-artifact@v4
         with:
-          name: ECHO-3.1-test
-          run-id: 52454021052
+          name: ECHO-3.2-test
+          run-id: 52454649125
           github-token: ${{ github.token }}
           path: test-download
       - run: |
           test -s test-download/ECHO-22F-TV.apk
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f test-download/ECHO-22F-TV.apk
-          git commit -m "Publish signed ECHO 3.1 test APK"
+          git add -f test-download/ECHO-22F-TV.apk test-download/surum.json
+          git commit -m "Publish signed ECHO 3.2 test APK"
           git push origin HEAD:echo-3.1-dev
