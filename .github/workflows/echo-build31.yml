@@ -1,0 +1,45 @@
+name: ECHO 3.1 test build
+on:
+  workflow_dispatch:
+  push:
+    branches: [echo-3.1-dev]
+    paths: ['22f/fix31.py', '.github/workflows/echo-build31.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+      - name: Patch and rebuild
+        run: |
+          apktool d -f ECHO-22F-TV.apk -o unpack
+          python3 22f/fix31.py
+          apktool b unpack -o unsigned.apk
+      - name: Sign and verify test APK
+        env:
+          KEY_B64: ${{ secrets.ECHO_KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.ECHO_KEYSTORE_PASSWORD }}
+        run: |
+          set -eu
+          umask 077
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEY_B64" | base64 -d > "$key"
+          mkdir -p out
+          "$tools/zipalign" -f 4 unsigned.apk aligned.apk
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias player --ks-pass env:KEY_PASS --out out/ECHO-22F-TV.apk aligned.apk
+          "$tools/apksigner" verify --print-certs out/ECHO-22F-TV.apk | tee cert.txt
+          grep -Fi '8f2160b2c094d3a4941f7549437191afd6d4a40a7db7899caf561293dcd4713c' cert.txt
+          "$tools/aapt" dump badging out/ECHO-22F-TV.apk | tee badging.txt
+          grep -F "package: name='at.echo.pairer' versionCode='16' versionName='3.1'" badging.txt
+          python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("out/ECHO-22F-TV.apk"); pathlib.Path("out/surum.json").write_text(json.dumps(dict(kod=16,ad="3.1",boyut=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECHO-3.1-test
+          path: out/
