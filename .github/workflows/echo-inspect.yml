@@ -1,0 +1,30 @@
+name: ECHO APK inspection
+on:
+  workflow_dispatch:
+  push:
+    branches: [echo-3.1-dev]
+    paths: ['.github/workflows/echo-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+      - name: Decode APK
+        run: |
+          apktool d -f ECHO-22F-TV.apk -o unpack
+          mkdir -p inspection
+          cp unpack/AndroidManifest.xml inspection/
+          grep -rilE 'VpnService|WireGuard|OpenVPN|WARP|Cloudflare|onKeyDown|dispatchKeyEvent' unpack/smali* > inspection/matches.txt || true
+          find unpack -name '*.smali' > inspection/classes.txt
+          tar -czf inspection/smali.tar.gz unpack/smali*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echo-inspection
+          path: inspection/
+          retention-days: 7
