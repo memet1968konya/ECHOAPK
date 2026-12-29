@@ -104,9 +104,9 @@ assert 'package="at.echo.player"' in s
 p.write_text(s.replace('package="at.echo.player"','package="at.echo.pairer"',1))
 p=root/"apktool.yml"
 s=p.read_text()
-s,n=re.subn(r'(?m)^(\s*versionCode:\s*).+$',r'\g<1>16',s)
+s,n=re.subn(r'(?m)^(\s*versionCode:\s*).+$',r'\g<1>17',s)
 assert n==1
-s,n=re.subn(r'(?m)^(\s*versionName:\s*).+$',r'\g<1>3.1',s)
+s,n=re.subn(r'(?m)^(\s*versionName:\s*).+$',r'\g<1>3.2',s)
 assert n==1
 p.write_text(s)
 
