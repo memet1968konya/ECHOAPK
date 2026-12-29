@@ -1,0 +1,25 @@
+name: Publish ECHO 3.3 to player
+on:
+  push:
+    branches: [echo-3.1-dev]
+    paths: ['.github/workflows/publish-player33.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: echo-3.1-dev
+      - run: |
+          python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("test-download/ECHO-22F-TV.apk"); m=json.loads(pathlib.Path("test-download/surum.json").read_text()); assert m["kod"]==18 and m["ad"]=="3.3" and m["sha256"]==hashlib.sha256(p.read_bytes()).hexdigest()'
+          cp test-download/ECHO-22F-TV.apk test-download/surum.json /tmp/
+          git fetch origin player
+          git switch -C player origin/player
+          cp /tmp/ECHO-22F-TV.apk /tmp/surum.json .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ECHO-22F-TV.apk surum.json
+          git commit -m "Publish ECHO 3.3 APK and automatic update metadata"
+          git push origin HEAD:player
